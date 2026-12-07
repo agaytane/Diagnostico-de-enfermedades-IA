@@ -1,0 +1,33 @@
+services:
+  prolog:
+    build: ./prolog
+    container_name: experto-prolog
+    expose:
+      - "5000"
+    restart: unless-stopped
+  web:
+    build: ./web
+    container_name: experto-python
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      PROLOG_URL: http://prolog:5000
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-}
+      DOCTOR_USERNAME: ${DOCTOR_USERNAME:-}
+      DOCTOR_PASSWORD_HASH: ${DOCTOR_PASSWORD_HASH:-}
+      DOCTOR_DATA_DIR: /doctor-data
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    volumes:
+      - ./training/doctor-data:/doctor-data
+    depends_on:
+      - prolog
+    restart: unless-stopped
+  entrenamiento:
+    profiles:
+      - entrenamiento
+    build: ./web
+    working_dir: /training
+    command: ["python", "train_quality_model.py", "--samples", "1200", "--seed", "42", "--output-dir", "/artifacts"]
+    volumes:
+      - ./training:/training:ro
+      - ./training/artifacts:/artifacts

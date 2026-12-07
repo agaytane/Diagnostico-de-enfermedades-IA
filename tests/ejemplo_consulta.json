@@ -1,0 +1,8 @@
+{
+  "answers": {
+    "fiebre": true,
+    "tos": true,
+    "dolor_muscular": true,
+    "dolor_garganta": false
+  }
+}

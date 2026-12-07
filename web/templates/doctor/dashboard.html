@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casos para revisión | Sistema experto</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="visually-hidden-focusable skip-link" href="#case-list-title">Saltar a los casos</a>
+  <header class="masthead">
+    <div class="container app-shell masthead-inner">
+      <div class="brand-mark" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></div>
+      <div class="brand-copy">
+        <p class="eyebrow">PORTAL DE REVISIÓN · {{ doctor_user }}</p>
+        <h1>Casos académicos</h1>
+      </div>
+      <form method="post" action="{{ url_for('doctor.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-outline-secondary" type="submit">Cerrar sesión</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container app-shell doctor-shell">
+    <div class="doctor-alert doctor-alert--warning" role="note">
+      <strong>Solo demostrativo.</strong>
+      <p>El portal no verifica identidad ni licencia. Los casos se guardan localmente sin cifrado; usa únicamente datos anonimizados y consentidos, en un equipo protegido. Las impresiones profesionales no alimentan un modelo de diagnóstico.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <p class="doctor-alert doctor-alert--{{ 'error' if category == 'error' else 'success' }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    {% if training_result %}
+    <section class="doctor-panel training-result" aria-labelledby="training-result-title">
+      <h2 id="training-result-title">Entrenamiento experimental completado</h2>
+      <p>{{ training_result.casos_aprobados }} casos · exactitud balanceada retenida {{ training_result.exactitud_balanceada }}</p>
+      <p class="doctor-disclaimer">{{ training_result.advertencia }}</p>
+      <p>Modelo local: <strong>{{ training_result.modelo }}</strong></p>
+    </section>
+    {% endif %}
+    {% if training_error %}
+    <p class="doctor-alert doctor-alert--error" role="alert">No se entrenó el modelo: {{ training_error }}</p>
+    {% endif %}
+
+    <section class="doctor-panel" aria-labelledby="upload-case-title">
+      <div class="doctor-section-heading">
+        <div>
+          <p class="eyebrow">INGRESO LOCAL</p>
+          <h2 id="upload-case-title">Cargar un paquete de revisión</h2>
+        </div>
+        <span class="optional-tag">ZIP · máximo 12 MB</span>
+      </div>
+      <p class="doctor-copy">Selecciona el ZIP generado por el cuestionario. Se validan formato, consentimiento e imagen; el paquete se guarda en el directorio local `training/doctor-data`.</p>
+      <form method="post" action="{{ url_for('doctor.upload_case') }}" enctype="multipart/form-data" class="doctor-upload-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="case-package">Paquete ZIP</label>
+        <input id="case-package" class="form-control" type="file" name="paquete" accept=".zip,application/zip" required>
+        <button class="btn btn-primary submit-button" type="submit"><i class="bi bi-upload" aria-hidden="true"></i> Cargar para revisión</button>
+      </form>
+    </section>
+
+    <section class="doctor-panel" aria-labelledby="case-list-title">
+      <div class="doctor-section-heading">
+        <div>
+          <p class="eyebrow">BANDEJA LOCAL</p>
+          <h2 id="case-list-title" tabindex="-1">Casos recibidos <span class="doctor-count">{{ cases_count }}</span></h2>
+        </div>
+      </div>
+      {% if cases %}
+      <div class="doctor-case-list">
+        {% for case in cases %}
+        <a class="doctor-case-row" href="{{ url_for('doctor.case_detail', case_id=case.case_id) }}">
+          <span class="doctor-case-icon" aria-hidden="true"><i class="bi bi-file-earmark-medical"></i></span>
+          <span class="doctor-case-main">
+            <strong>REF-{{ case.case_id[:8] }}</strong>
+            <small>{{ case.recibido_utc }}</small>
+          </span>
+          <span class="doctor-case-status">{{ case.revision_profesional.calidad_imagen|replace('_', ' ')|capitalize }}</span>
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="doctor-empty">Todavía no hay casos cargados.</p>
+      {% endif %}
+    </section>
+
+    <section class="doctor-panel" aria-labelledby="quality-training-title">
+      <p class="eyebrow">MODELO EXPERIMENTAL · SOLO CALIDAD DE IMAGEN</p>
+      <h2 id="quality-training-title">Entrenar con revisiones aprobadas</h2>
+      <p class="doctor-copy">Casos aprobados para calidad: <strong>{{ eligible_count }}</strong>. Solo usa etiquetas profesionales `apta`/`repetir` y separación por grupo seudónimo. No entrena diagnósticos ni se conecta con el cuestionario público.</p>
+      <form method="post" action="{{ url_for('doctor.train_quality') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-outline-secondary" type="submit" {% if eligible_count < 12 %}disabled{% endif %}>
+          <i class="bi bi-cpu" aria-hidden="true"></i> Entrenar modelo de calidad
+        </button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

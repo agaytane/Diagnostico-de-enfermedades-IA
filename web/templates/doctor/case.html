@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisión de caso | Sistema experto</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="visually-hidden-focusable skip-link" href="#review-title">Saltar a la revisión</a>
+  <header class="masthead">
+    <div class="container app-shell masthead-inner">
+      <div class="brand-mark" aria-hidden="true"><i class="bi bi-clipboard2-check"></i></div>
+      <div class="brand-copy">
+        <p class="eyebrow">REVISIÓN PROFESIONAL · LOCAL</p>
+        <h1>REF-{{ case.case_id[:8] }}</h1>
+      </div>
+      <a class="btn btn-outline-secondary" href="{{ url_for('doctor.dashboard') }}">Volver a casos</a>
+    </div>
+  </header>
+  <main class="container app-shell doctor-shell">
+    <div class="doctor-alert doctor-alert--warning" role="note">
+      El portal no verifica licencia profesional. La impresión registrada es una anotación manual, no un diagnóstico del sistema. Solo la etiqueta de calidad de imagen puede aprobarse para el entrenamiento experimental.
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <p class="doctor-alert doctor-alert--{{ 'error' if category == 'error' else 'success' }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <section class="doctor-panel" aria-labelledby="review-title">
+      <div class="doctor-section-heading">
+        <div>
+          <p class="eyebrow">RECIBIDO {{ case.recibido_utc }}</p>
+          <h2 id="review-title" tabindex="-1">Revisar imagen y respuestas</h2>
+        </div>
+      </div>
+      <div class="doctor-case-detail-grid">
+        <div class="doctor-image-column">
+          <img class="doctor-case-image" src="{{ image_url }}" alt="Imagen enviada para revisión profesional">
+          <h3>Métricas técnicas</h3>
+          <p>{{ case.metricas_vision.resultado_heuristico.mensaje }}</p>
+          <ul class="doctor-metric-list">
+            {% for check in case.metricas_vision.resultado_heuristico.comprobaciones %}
+            <li><strong>{{ check.nombre }}:</strong> {{ check.valor }} · {{ "Cumple" if check.aceptable else "Revisar" }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h3>Respuestas confirmadas</h3>
+          <dl class="doctor-answer-list">
+            {% for answer in case.respuestas %}
+            <div>
+              <dt>{{ answer.pregunta }}</dt>
+              <dd>{{ "Sí" if answer.respuesta is sameas true else "No" if answer.respuesta is sameas false else "Sin responder" }} <small>· {{ answer.origen|replace('_', ' ') }}</small></dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="doctor-panel" aria-labelledby="correction-title">
+      <p class="eyebrow">ANOTACIÓN PROFESIONAL</p>
+      <h2 id="correction-title">Guardar corrección</h2>
+      <p class="doctor-copy">No incluyas nombres ni datos que identifiquen a la persona. Las impresiones clínicas aquí guardadas no se usan para entrenar el clasificador actual.</p>
+      <form method="post" action="{{ url_for('doctor.save_review', case_id=case.case_id) }}" class="doctor-review-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="doctor-form-grid">
+          <div>
+            <label for="anonymous-group">Grupo seudónimo</label>
+            <input id="anonymous-group" class="form-control" name="grupo_anonimo" pattern="[A-Za-z0-9_-]{3,48}" maxlength="48" value="{{ case.revision_profesional.grupo_anonimo }}" placeholder="GRUPO-001">
+            <small>Usa el mismo código para imágenes de la misma persona; nunca escribas su nombre.</small>
+          </div>
+          <div>
+            <label for="quality-label">Calidad técnica de la imagen</label>
+            <select id="quality-label" class="form-select" name="calidad_imagen" required>
+              {% for value, label in [("pendiente", "Pendiente"), ("apta", "Apta"), ("repetir", "Repetir captura"), ("indeterminada", "No evaluable")] %}
+              <option value="{{ value }}" {% if case.revision_profesional.calidad_imagen == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="professional-impression">Impresión profesional de referencia</label>
+            <select id="professional-impression" class="form-select" name="impresion_profesional">
+              {% for value, label in professional_labels.items() %}
+              <option value="{{ value }}" {% if case.revision_profesional.impresion_profesional == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <small>Registro manual para estudio; no se convierte en salida automática del sistema.</small>
+          </div>
+          <div>
+            <label for="rule-agreement">Concordancia con las coincidencias mostradas</label>
+            <select id="rule-agreement" class="form-select" name="coincidencia_reglas">
+              {% for value, label in [("sin_valorar", "Sin valorar"), ("coincide", "Coincide"), ("no_coincide", "No coincide"), ("no_evaluable", "No evaluable")] %}
+              <option value="{{ value }}" {% if case.revision_profesional.coincidencia_reglas == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <fieldset class="doctor-traits">
+          <legend>Rasgos visibles observados (descriptivos)</legend>
+          {% for value, label in [("enrojecimiento_aparente", "Enrojecimiento aparente"), ("inflamacion_aparente", "Inflamación aparente"), ("exudado_aparente", "Exudado aparente"), ("ninguno_observado", "Ninguno observado"), ("no_evaluable", "No evaluable") ] %}
+          <label class="doctor-check"><input type="checkbox" name="rasgos_visibles" value="{{ value }}" {% if value in case.revision_profesional.rasgos_visibles %}checked{% endif %}> {{ label }}</label>
+          {% endfor %}
+        </fieldset>
+
+        <label for="review-notes">Observaciones (máximo 1000 caracteres, sin datos personales)</label>
+        <textarea id="review-notes" class="form-control doctor-notes" name="observaciones" maxlength="1000" rows="4">{{ case.revision_profesional.observaciones }}</textarea>
+
+        <label class="doctor-check doctor-training-approval">
+          <input type="checkbox" name="aprobado_calidad_entrenamiento" value="si" {% if case.revision_profesional.aprobado_calidad_entrenamiento %}checked{% endif %}>
+          Aprobar exclusivamente la etiqueta de calidad de imagen para entrenamiento experimental.
+        </label>
+        <p class="doctor-disclaimer">La impresión profesional y los rasgos visuales se guardan para revisión y análisis futuro; este prototipo no los usa para entrenar ni predecir enfermedades.</p>
+        <button class="btn btn-primary submit-button" type="submit"><i class="bi bi-save" aria-hidden="true"></i> Guardar corrección</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

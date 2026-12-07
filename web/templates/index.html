@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cuestionario educativo de síntomas con reglas lógicas explicables.">
+  <title>Orientación de salud | Sistema experto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="visually-hidden-focusable skip-link" href="#survey-title">Saltar al cuestionario</a>
+  <header class="masthead">
+    <div class="container app-shell masthead-inner">
+      <div class="brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse"></i></div>
+      <div class="brand-copy">
+        <p class="eyebrow">SISTEMA EXPERTO · PROLOG + PYTHON</p>
+        <h1>Orientación de salud</h1>
+      </div>
+      <span class="engine-status"><i class="bi bi-cpu" aria-hidden="true"></i> Motor Prolog</span>
+    </div>
+  </header>
+
+  <main class="container app-shell">
+    <section class="intro" aria-labelledby="intro-title">
+      <div>
+        <p class="eyebrow">CUESTIONARIO EDUCATIVO</p>
+        <h2 id="intro-title">Cuéntanos qué sientes.</h2>
+        <p class="intro-copy">Marca lo que estás experimentando. El sistema comparará tus respuestas con reglas demostrativas.</p>
+      </div>
+      <div class="intro-stamp" aria-hidden="true"><i class="bi bi-clipboard2-pulse"></i></div>
+    </section>
+
+    <aside class="safety-note" role="note" aria-label="Aviso importante">
+      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+      <div>
+        <strong>Este prototipo no diagnostica ni sustituye atención médica.</strong>
+        <p>Ante dificultad para respirar, incapacidad para tragar saliva, confusión o un empeoramiento rápido, busca atención urgente.</p>
+      </div>
+    </aside>
+
+    <section class="assistant-panel" aria-labelledby="assistant-title">
+      <div class="vision-heading">
+        <div>
+          <p class="eyebrow">APOYO DE TEXTO · LOCAL</p>
+          <h2 id="assistant-title">Describe lo que sientes</h2>
+        </div>
+        <i class="bi bi-chat-square-text assistant-icon" aria-hidden="true"></i>
+      </div>
+      <p class="assistant-intro">Señalaré síntomas mencionados para que los confirmes. No interpreto negaciones ni gravedad.</p>
+      <label class="vision-label" for="symptom-description">Descripción (no se envía al servidor)</label>
+      <textarea id="symptom-description" class="symptom-description" maxlength="1200" rows="3" placeholder="Por ejemplo: tengo tos y me duele la garganta"></textarea>
+      <div class="assistant-actions">
+        <button id="suggest-symptoms-button" class="btn btn-outline-secondary clear-button" type="button" aria-controls="symptom-proposals" aria-expanded="false">
+          <i class="bi bi-search" aria-hidden="true"></i> Proponer síntomas
+        </button>
+        <span>Revisa cada propuesta y elige Sí o No antes de continuar.</span>
+        <button id="continue-unanswered-button" class="btn btn-outline-secondary clear-button" type="button" aria-controls="survey-form" hidden>
+          <i class="bi bi-arrow-down-circle" aria-hidden="true"></i> Ir a pregunta pendiente
+        </button>
+      </div>
+      <span id="question-navigation-status" class="visually-hidden" aria-live="polite"></span>
+      <div id="symptom-proposals" class="symptom-proposals" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="vision-panel" aria-labelledby="vision-title">
+      <div class="vision-heading">
+        <div>
+          <p class="eyebrow">VISIÓN POR COMPUTADORA · FASE 1</p>
+          <h2 id="vision-title">Revisa la calidad de una foto</h2>
+        </div>
+        <span class="optional-tag">Opcional</span>
+      </div>
+      <p class="vision-intro">La revisión comprueba resolución, nitidez, contraste e iluminación. No analiza la garganta ni detecta enfermedades.</p>
+      <form id="vision-form" class="vision-form" enctype="multipart/form-data">
+        <div class="vision-fields">
+          <div class="vision-inputs">
+            <label class="vision-label" for="vision-image">Selecciona o toma una foto</label>
+            <input id="vision-image" class="vision-file" type="file" name="imagen" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+            <p class="vision-file-hint">JPG, PNG o WebP · máximo 8 MB</p>
+            <label class="consent-check">
+              <input id="vision-consent" type="checkbox" name="consentimiento" value="si" required>
+              <span>Confirmo que cuento con autorización para procesar esta imagen.</span>
+            </label>
+            <button id="vision-submit" class="btn btn-primary submit-button" type="submit" disabled>
+              <span id="vision-submit-label">Revisar imagen</span>
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              <span id="vision-spinner" class="spinner-border spinner-border-sm" aria-hidden="true" hidden></span>
+            </button>
+          </div>
+          <div class="vision-preview-box">
+            <img id="vision-preview" alt="Vista previa de la imagen seleccionada" hidden>
+            <p id="vision-preview-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>La vista previa aparecerá aquí</span></p>
+          </div>
+        </div>
+      </form>
+      <div id="vision-result" class="vision-result" aria-live="polite" hidden></div>
+      <p class="vision-privacy"><i class="bi bi-shield-lock" aria-hidden="true"></i> La imagen se usa solo para esta revisión y no se conserva en un historial. No se infieren hallazgos médicos.</p>
+    </section>
+
+    <section id="quiz" class="survey-panel" aria-labelledby="survey-title">
+      <div class="survey-heading">
+        <div>
+          <p class="eyebrow">PASO 1 · TUS RESPUESTAS</p>
+          <h2 id="survey-title" tabindex="-1">¿Qué síntomas tienes?</h2>
+        </div>
+        <div class="progress-summary">
+          <span id="answered-status" aria-live="polite">0 de {{ questions|length }} respondidas</span>
+          <strong id="percent">0%</strong>
+        </div>
+      </div>
+      <div class="progress survey-progress" role="progressbar" aria-label="Progreso del cuestionario" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="bar" class="progress-bar"></div>
+      </div>
+
+      <form id="survey-form">
+        {% for group in question_groups %}
+        <section class="question-group" aria-labelledby="group-{{ loop.index }}">
+          <h3 id="group-{{ loop.index }}" class="group-title">
+            <i class="bi bi-{{ group.icon }}" aria-hidden="true"></i>{{ group.title }}
+          </h3>
+          {% for question in group.questions %}
+          <fieldset class="question-row">
+            <legend>{{ question.label }}</legend>
+            <div class="answer-control">
+              <input class="answer-input" type="radio" name="{{ question.key }}" id="{{ question.key }}-yes" value="si">
+              <label class="answer-option" for="{{ question.key }}-yes"><i class="bi bi-check2" aria-hidden="true"></i>Sí</label>
+              <input class="answer-input" type="radio" name="{{ question.key }}" id="{{ question.key }}-no" value="no">
+              <label class="answer-option" for="{{ question.key }}-no"><i class="bi bi-x" aria-hidden="true"></i>No</label>
+            </div>
+          </fieldset>
+          {% endfor %}
+        </section>
+        {% endfor %}
+
+        <p class="answer-hint"><i class="bi bi-info-circle" aria-hidden="true"></i> Si no estás seguro, puedes dejar una pregunta sin responder. Solo se usarán las respuestas que marques.</p>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="btn btn-outline-secondary clear-button" type="reset"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Limpiar respuestas</button>
+          <button id="submit-button" class="btn btn-primary submit-button" type="submit">
+            <span id="submit-label">Ver coincidencias</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
+            <span id="submit-spinner" class="spinner-border spinner-border-sm" aria-hidden="true" hidden></span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section id="results" class="results-panel" aria-labelledby="results-title" aria-live="polite" hidden>
+      <div class="results-heading">
+        <div>
+          <p class="eyebrow">PASO 2 · RESUMEN</p>
+          <h2 id="results-title" tabindex="-1">Resultado orientativo</h2>
+        </div>
+        <span class="results-icon" aria-hidden="true"><i class="bi bi-clipboard2-check"></i></span>
+      </div>
+      <div id="output"></div>
+      <div class="report-controls">
+        <label for="report-reference">Código de referencia opcional (no incluyas datos personales)</label>
+        <div class="report-actions">
+          <input id="report-reference" class="form-control" type="text" maxlength="40" autocomplete="off" placeholder="Código anónimo">
+          <button id="print-report-button" class="btn btn-primary submit-button" type="button">
+            <i class="bi bi-printer" aria-hidden="true"></i> Imprimir / guardar PDF
+          </button>
+        </div>
+        <p>El informe se prepara en este navegador; no se guarda en el servidor.</p>
+      </div>
+      <button id="restart-button" class="btn btn-outline-secondary restart-button" type="button">
+        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revisar respuestas
+      </button>
+    </section>
+
+    <section id="training-data-panel" class="training-data-panel" aria-labelledby="training-data-title" hidden>
+      <div class="vision-heading">
+        <div>
+          <p class="eyebrow">DATOS PARA REVISIÓN PROFESIONAL</p>
+          <h2 id="training-data-title">Preparar un caso para el equipo médico</h2>
+        </div>
+        <i class="bi bi-file-earmark-medical training-data-icon" aria-hidden="true"></i>
+      </div>
+      <p class="training-data-copy">Crea un paquete local con la imagen, las respuestas confirmadas y las métricas técnicas. Las reglas del sistema no se incluyen como etiqueta médica: el profesional debe revisar el caso y completar la ficha de anotación.</p>
+      <label class="consent-check training-consent">
+        <input id="training-data-consent" type="checkbox">
+        <span>Confirmo que tengo consentimiento específico para incluir esta imagen y estas respuestas en un paquete de revisión académica y posible entrenamiento. La imagen no debe mostrar nombres, rostros, documentos ni otros identificadores.</span>
+      </label>
+      <p class="training-data-warning"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> El ZIP no está cifrado y conserva los metadatos de la imagen. Revisa y elimina EXIF/GPS e identificadores; compártelo solo por un canal autorizado.</p>
+      <button id="download-training-package" class="btn btn-primary submit-button" type="button" disabled>
+        <i class="bi bi-download" aria-hidden="true"></i> Descargar paquete para revisión
+      </button>
+      <p id="training-export-status" class="training-export-status" role="status" aria-live="polite">El archivo se generará en este navegador; no se guardará en el servidor.</p>
+    </section>
+
+    <footer class="app-footer">
+      <span>Prototipo educativo · Inferencia lógica con SWI-Prolog</span>
+      <span>Las coincidencias no son probabilidades ni diagnósticos.</span>
+      <a class="doctor-access-link" href="{{ url_for('doctor.login') }}">Acceso profesional</a>
+    </footer>
+  </main>
+  <section id="print-report-content" class="print-report" aria-label="Informe para revisión profesional" hidden></section>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    const questionGroups = {{ question_groups|tojson }};
+    const questions = questionGroups.flatMap(group => group.questions);
+    const symptomTerms = {{ symptom_terms|tojson }};
+    const symptomLabels = Object.fromEntries(questions.map(question => [
+      question.key,
+      question.label.replace(/[¿?]/g, "")
+    ]));
+    const form = document.getElementById("survey-form");
+    const progressBar = document.getElementById("bar");
+    const progressTrack = document.querySelector(".survey-progress");
+    const formError = document.getElementById("form-error");
+    const submitButton = document.getElementById("submit-button");
+    const output = document.getElementById("output");
+    const visionForm = document.getElementById("vision-form");
+    const visionImage = document.getElementById("vision-image");
+    const visionConsent = document.getElementById("vision-consent");
+    const visionButton = document.getElementById("vision-submit");
+    const visionResult = document.getElementById("vision-result");
+    const trainingDataPanel = document.getElementById("training-data-panel");
+    const trainingDataConsent = document.getElementById("training-data-consent");
+    const downloadTrainingPackageButton = document.getElementById("download-training-package");
+    const trainingExportStatus = document.getElementById("training-export-status");
+    const symptomDescription = document.getElementById("symptom-description");
+    const symptomProposals = document.getElementById("symptom-proposals");
+    let previewUrl = null;
+    let respuestasReporte = {};
+    let resultadoReporte = null;
+    let calidadImagenReporte = null;
+    let errorImagenReporte = null;
+
+    function updateProgress() {
+      const answered = form.querySelectorAll("input[type=radio]:checked").length;
+      const confirmedFromText = form.querySelectorAll('input[data-source="descripcion"]:checked').length;
+      const percent = Math.round(answered / questions.length * 100);
+      const sourceSummary = confirmedFromText
+        ? `; ${confirmedFromText} confirmada${confirmedFromText === 1 ? "" : "s"} desde la descripción`
+        : "";
+      document.getElementById("answered-status").textContent = `${answered} de ${questions.length} respondidas${sourceSummary}`;
+      document.getElementById("percent").textContent = `${percent}%`;
+      progressBar.style.width = `${percent}%`;
+      progressTrack.setAttribute("aria-valuenow", String(percent));
+      document.getElementById("continue-unanswered-button").hidden = confirmedFromText === 0;
+    }
+
+    function clearTextConfirmation(row) {
+      if (!row) return;
+      row.querySelectorAll('input[type="radio"]').forEach(radio => {
+        delete radio.dataset.source;
+        radio.removeAttribute("aria-describedby");
+      });
+      row.querySelector(".question-source-note")?.remove();
+      row.classList.remove("question-row--from-text");
+    }
+
+    function normalizePhrase(value) {
+      return ` ${value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+    }
+
+    function findMentionedSymptoms(text) {
+      const normalizedText = normalizePhrase(text);
+      return Object.entries(symptomTerms).filter(([, terms]) =>
+        terms.some(term => normalizedText.includes(normalizePhrase(term)))
+      ).map(([key]) => key);
+    }
+
+    function showSymptomProposals(keys) {
+      symptomProposals.replaceChildren();
+      if (!keys.length) {
+        addText(symptomProposals, "p", "No encontré menciones claras. Puedes responder el cuestionario directamente.");
+        symptomProposals.hidden = false;
+        document.getElementById("suggest-symptoms-button").setAttribute("aria-expanded", "true");
+        return;
+      }
+
+      addText(symptomProposals, "p", "Estas son menciones posibles; el texto no determina si tienes el síntoma:", "proposal-intro");
+      keys.forEach(key => {
+        const question = questions.find(item => item.key === key);
+        if (!question) return;
+        const proposal = document.createElement("div");
+        proposal.className = "symptom-proposal";
+        addText(proposal, "span", question.label.replace(/[¿?]/g, ""), "proposal-label");
+        const select = document.createElement("select");
+        select.className = "form-select proposal-select";
+        select.setAttribute("aria-label", `Confirma: ${question.label.replace(/[¿?]/g, "")}`);
+        [["", "Dejar pendiente"], ["si", "Sí, lo tengo"], ["no", "No lo tengo"], ["editar", "Editar en el cuestionario"]].forEach(([value, label]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          select.append(option);
+        });
+        const proposalStatus = addText(proposal, "span", "Pendiente de confirmación.", "proposal-status");
+        select.addEventListener("change", () => {
+          const row = document.getElementById(`${key}-yes`).closest(".question-row");
+          if (!select.value) {
+            const confirmedAnswer = row.querySelector('input[data-source="descripcion"]:checked');
+            if (confirmedAnswer) confirmedAnswer.checked = false;
+            clearTextConfirmation(row);
+            row.hidden = false;
+            proposal.classList.remove("symptom-proposal--confirmed");
+            proposalStatus.textContent = "Quedó pendiente y aparecerá en el cuestionario.";
+            updateProgress();
+            return;
+          }
+          if (select.value === "editar") {
+            clearTextConfirmation(row);
+            row.hidden = false;
+            proposal.classList.remove("symptom-proposal--confirmed");
+            proposalStatus.textContent = "La pregunta volvió al cuestionario para que la revises.";
+            updateProgress();
+            row.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"});
+            row.querySelector('input[type="radio"]').focus({preventScroll: true});
+            return;
+          }
+          const radio = document.getElementById(`${key}-${select.value === "si" ? "yes" : "no"}`);
+          clearTextConfirmation(row);
+          radio.dataset.source = "descripcion";
+          radio.checked = true;
+          row.hidden = true;
+          radio.dispatchEvent(new Event("change", {bubbles: true}));
+          proposal.classList.add("symptom-proposal--confirmed");
+          proposalStatus.textContent = "Confirmada; se omitirá del cuestionario. Puedes cambiarla aquí.";
+        });
+        proposal.append(select);
+        symptomProposals.append(proposal);
+      });
+      symptomProposals.hidden = false;
+      document.getElementById("suggest-symptoms-button").setAttribute("aria-expanded", "true");
+    }
+
+    document.getElementById("suggest-symptoms-button").addEventListener("click", () => {
+      if (!symptomDescription.value.trim()) {
+        symptomDescription.focus();
+        symptomDescription.setCustomValidity("Escribe una descripción breve primero.");
+        symptomDescription.reportValidity();
+        return;
+      }
+      symptomDescription.setCustomValidity("");
+      showSymptomProposals(findMentionedSymptoms(symptomDescription.value));
+    });
+
+    symptomDescription.addEventListener("input", () => {
+      symptomDescription.setCustomValidity("");
+      form.querySelectorAll(".question-row").forEach(row => {
+        const confirmedAnswer = row.querySelector('input[data-source="descripcion"]:checked');
+        if (!confirmedAnswer) return;
+        confirmedAnswer.checked = false;
+        clearTextConfirmation(row);
+        row.hidden = false;
+      });
+      symptomProposals.querySelectorAll(".proposal-select").forEach(select => { select.value = ""; });
+      symptomProposals.querySelectorAll(".symptom-proposal").forEach(proposal => {
+        proposal.classList.remove("symptom-proposal--confirmed");
+        const status = proposal.querySelector(".proposal-status");
+        if (status) status.textContent = "La descripción cambió; vuelve a confirmar esta propuesta.";
+      });
+      symptomProposals.hidden = true;
+      document.getElementById("suggest-symptoms-button").setAttribute("aria-expanded", "false");
+      updateProgress();
+    });
+
+    document.getElementById("continue-unanswered-button").addEventListener("click", () => {
+      const pendingQuestion = [...form.querySelectorAll(".question-row")].find(row => !row.hidden && !row.querySelector('input[type="radio"]:checked'));
+      const navigationStatus = document.getElementById("question-navigation-status");
+      if (!pendingQuestion) {
+        navigationStatus.textContent = "Todas las preguntas tienen una respuesta. Puedes revisar y editar cualquiera antes de continuar.";
+        submitButton.focus();
+        return;
+      }
+      const questionLabel = pendingQuestion.querySelector("legend").textContent;
+      navigationStatus.textContent = `Siguiente pregunta pendiente: ${questionLabel}`;
+      pendingQuestion.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"});
+      pendingQuestion.querySelector('input[type="radio"]').focus({preventScroll: true});
+    });
+
+    function addText(parent, tag, text, className) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      if (className) element.className = className;
+      parent.append(element);
+      return element;
+    }
+
+    function showVisionMessage(message, isError = false) {
+      visionResult.replaceChildren();
+      visionResult.className = isError ? "vision-result vision-result--error" : "vision-result";
+      addText(visionResult, "p", message);
+      visionResult.hidden = false;
+    }
+
+    function showVisionQuality(data) {
+      visionResult.replaceChildren();
+      visionResult.className = data.apta
+        ? "vision-result vision-result--ok"
+        : "vision-result vision-result--review";
+      addText(visionResult, "h3", data.apta ? "Criterios técnicos cumplidos" : "Conviene repetir la captura");
+      addText(visionResult, "p", data.mensaje);
+      const list = document.createElement("ul");
+      (data.comprobaciones || []).forEach(check => {
+        const item = document.createElement("li");
+        item.className = check.aceptable ? "vision-check--ok" : "vision-check--review";
+        const summary = document.createElement("div");
+        summary.className = "vision-check-summary";
+        addText(summary, "strong", check.nombre);
+        addText(summary, "span", String(check.valor));
+        item.append(summary);
+        addText(item, "div", check.detalle, "vision-check-detail");
+        list.append(item);
+      });
+      visionResult.append(list);
+      addText(visionResult, "small", data.limitacion, "vision-limitation");
+      visionResult.hidden = false;
+    }
+
+    function updateVisionButton() {
+      visionButton.disabled = !visionImage.files.length || !visionConsent.checked;
+      updateTrainingPackageButton();
+    }
+
+    function updateTrainingPackageButton() {
+      const canExport = Boolean(
+        trainingDataConsent.checked
+        && visionImage.files.length
+        && Object.keys(respuestasReporte).length
+        && typeof JSZip !== "undefined"
+      );
+      downloadTrainingPackageButton.disabled = !canExport;
+      if (typeof JSZip === "undefined") {
+        trainingExportStatus.textContent = "No se pudo cargar la utilidad ZIP. Comprueba la conexión e inténtalo de nuevo.";
+      } else if (!visionImage.files.length) {
+        trainingExportStatus.textContent = "Selecciona una imagen y confirma el consentimiento específico para preparar el paquete.";
+      } else if (!Object.keys(respuestasReporte).length) {
+        trainingExportStatus.textContent = "Primero completa el cuestionario para incluir sus confirmaciones.";
+      } else if (!trainingDataConsent.checked) {
+        trainingExportStatus.textContent = "El paquete solo se prepara después de marcar el consentimiento específico.";
+      }
+    }
+
+    visionImage.addEventListener("change", () => {
+      visionResult.hidden = true;
+      calidadImagenReporte = null;
+      errorImagenReporte = null;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      const file = visionImage.files[0];
+      if (!file) {
+        document.getElementById("vision-preview").hidden = true;
+        document.getElementById("vision-preview-placeholder").hidden = false;
+        trainingDataConsent.checked = false;
+        updateVisionButton();
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        visionImage.value = "";
+        trainingDataConsent.checked = false;
+        showVisionMessage("La imagen supera el límite permitido de 8 MB.", true);
+        updateVisionButton();
+        return;
+      }
+      trainingDataConsent.checked = false;
+      previewUrl = URL.createObjectURL(file);
+      const preview = document.getElementById("vision-preview");
+      preview.src = previewUrl;
+      preview.hidden = false;
+      document.getElementById("vision-preview-placeholder").hidden = true;
+      updateVisionButton();
+    });
+
+    visionConsent.addEventListener("change", updateVisionButton);
+    trainingDataConsent.addEventListener("change", updateTrainingPackageButton);
+
+    visionForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      visionButton.disabled = true;
+      visionForm.setAttribute("aria-busy", "true");
+      document.getElementById("vision-spinner").hidden = false;
+      document.getElementById("vision-submit-label").textContent = "Revisando…";
+      try {
+        const response = await fetch("/api/vision/calidad", {
+          method: "POST",
+          body: new FormData(visionForm)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No fue posible revisar la imagen.");
+        calidadImagenReporte = data;
+        showVisionQuality(data);
+      } catch (error) {
+        errorImagenReporte = error.message || "No fue posible revisar la imagen.";
+        showVisionMessage(error.message || "No fue posible revisar la imagen.", true);
+      } finally {
+        visionForm.removeAttribute("aria-busy");
+        document.getElementById("vision-spinner").hidden = true;
+        document.getElementById("vision-submit-label").textContent = "Revisar imagen";
+        updateVisionButton();
+      }
+    });
+
+    function showResults(data) {
+      output.replaceChildren();
+      if (data.urgent) {
+        const alert = document.createElement("div");
+        alert.className = "result-alert result-alert--urgent";
+        addText(alert, "h3", "Se detectaron señales de alarma");
+        addText(alert, "p", "Busca atención médica urgente. No esperes a una clasificación del sistema.");
+        const list = document.createElement("ul");
+        (data.alerts || []).forEach(item => addText(list, "li", item));
+        alert.append(list);
+        output.append(alert);
+      } else {
+        const note = document.createElement("div");
+        note.className = "result-alert result-alert--info";
+        addText(note, "strong", "No se detectaron las señales de alarma incluidas en este prototipo.");
+        addText(note, "p", "Esto no descarta una urgencia ni sustituye una valoración profesional.");
+        output.append(note);
+      }
+
+      const matches = Array.isArray(data.matches) ? data.matches : [];
+      if (matches.length) {
+        addText(output, "h3", "Coincidencias orientativas", "matches-title");
+        matches.forEach(match => {
+          const article = document.createElement("article");
+          article.className = "match-item";
+          const heading = document.createElement("div");
+          heading.className = "match-heading";
+          addText(heading, "h4", match.name);
+          const score = Number(match.score) || 0;
+          addText(heading, "span", `${score}% de coincidencia con las reglas`, "match-score");
+          article.append(heading);
+
+          const track = document.createElement("div");
+          track.className = "match-track";
+          track.setAttribute("aria-hidden", "true");
+          const fill = document.createElement("div");
+          fill.className = "match-fill";
+          fill.style.width = `${Math.max(0, Math.min(100, score))}%`;
+          track.append(fill);
+          article.append(track);
+
+          addText(article, "p", match.description, "match-description");
+          const matched = (match.matched || []).map(key => symptomLabels[key] || key);
+          if (matched.length) addText(article, "p", `Respuestas coincidentes: ${matched.join(", ")}.`, "match-symptoms");
+          output.append(article);
+        });
+      } else {
+        addText(output, "p", "No hay coincidencias suficientes con las reglas disponibles.", "empty-result");
+      }
+      addText(output, "p", "El porcentaje indica coincidencia con reglas programadas; no representa probabilidad de enfermedad ni diagnóstico médico.", "result-disclaimer");
+      document.getElementById("quiz").hidden = true;
+      document.getElementById("results").hidden = false;
+      trainingDataPanel.hidden = false;
+      updateTrainingPackageButton();
+      document.getElementById("results-title").focus();
+    }
+
+    function renderClinicalReport() {
+      const report = document.getElementById("print-report-content");
+      report.replaceChildren();
+
+      const header = document.createElement("header");
+      header.className = "print-report-header";
+      addText(header, "p", "SISTEMA EXPERTO · PROLOG + PYTHON", "print-report-kicker");
+      addText(header, "h1", "Resumen para revisión profesional");
+      addText(header, "p", `Generado: ${new Date().toLocaleString("es-ES")}`, "print-report-date");
+      const reference = document.getElementById("report-reference").value.trim();
+      if (reference) addText(header, "p", `Código de referencia: ${reference}`, "print-report-reference");
+      report.append(header);
+
+      addText(report, "p", "Documento de apoyo elaborado por un prototipo educativo. No es un diagnóstico ni sustituye la valoración profesional.", "print-report-warning");
+
+      const answersSection = document.createElement("section");
+      answersSection.className = "print-report-section";
+      addText(answersSection, "h2", "Respuestas del cuestionario");
+      const table = document.createElement("table");
+      table.className = "print-answer-table";
+      const tableHead = document.createElement("thead");
+      const headingRow = document.createElement("tr");
+      addText(headingRow, "th", "Pregunta");
+      addText(headingRow, "th", "Respuesta");
+      tableHead.append(headingRow);
+      table.append(tableHead);
+      const tableBody = document.createElement("tbody");
+      questions.forEach(question => {
+        const row = document.createElement("tr");
+        addText(row, "td", question.label);
+        const answered = Object.prototype.hasOwnProperty.call(respuestasReporte, question.key);
+        const answer = answered ? (respuestasReporte[question.key] ? "Sí" : "No") : "Sin responder";
+        addText(row, "td", answer);
+        tableBody.append(row);
+      });
+      table.append(tableBody);
+      answersSection.append(table);
+      report.append(answersSection);
+
+      const alertsSection = document.createElement("section");
+      alertsSection.className = "print-report-section";
+      addText(alertsSection, "h2", "Señales de alarma");
+      const alerts = resultadoReporte?.alerts || [];
+      if (alerts.length) {
+        const alertList = document.createElement("ul");
+        alerts.forEach(alert => addText(alertList, "li", alert));
+        alertsSection.append(alertList);
+      } else {
+        addText(alertsSection, "p", "No se detectaron las señales incluidas en este prototipo. Esto no descarta una urgencia.");
+      }
+      report.append(alertsSection);
+
+      const matchesSection = document.createElement("section");
+      matchesSection.className = "print-report-section";
+      addText(matchesSection, "h2", "Coincidencias del motor de reglas");
+      const matches = resultadoReporte?.matches || [];
+      if (matches.length) {
+        matches.forEach(match => {
+          const item = document.createElement("article");
+          item.className = "print-match";
+          addText(item, "h3", `${match.name} · ${match.score}% de coincidencia con reglas`);
+          addText(item, "p", match.description);
+          const symptoms = (match.matched || []).map(key => symptomLabels[key] || key);
+          if (symptoms.length) addText(item, "p", `Respuestas coincidentes: ${symptoms.join(", ")}.`);
+          matchesSection.append(item);
+        });
+      } else {
+        addText(matchesSection, "p", "No hubo coincidencias suficientes con las reglas disponibles.");
+      }
+      addText(matchesSection, "p", "Los porcentajes reflejan coincidencia con reglas programadas; no son probabilidades.", "print-report-note");
+      report.append(matchesSection);
+
+      const imageSection = document.createElement("section");
+      imageSection.className = "print-report-section";
+      addText(imageSection, "h2", "Revisión técnica de imagen");
+      if (calidadImagenReporte) {
+        addText(imageSection, "p", calidadImagenReporte.mensaje);
+        const checks = document.createElement("ul");
+        calidadImagenReporte.comprobaciones.forEach(check => {
+          addText(checks, "li", `${check.nombre}: ${check.valor} · ${check.aceptable ? "Cumple" : "Revisar"}. ${check.detalle}`);
+        });
+        imageSection.append(checks);
+      } else if (errorImagenReporte) {
+        addText(imageSection, "p", `La revisión no se completó: ${errorImagenReporte}`);
+      } else {
+        addText(imageSection, "p", "No se realizó revisión de imagen.");
+      }
+      if (trainingDataConsent.checked && visionImage.files.length && previewUrl) {
+        const reportImage = document.createElement("img");
+        reportImage.className = "print-report-image";
+        reportImage.src = previewUrl;
+        reportImage.alt = "Imagen aportada para revisión profesional; no constituye un hallazgo médico.";
+        imageSection.append(reportImage);
+        addText(imageSection, "p", "Imagen adjunta con consentimiento específico para revisión y posible uso académico.");
+      } else {
+        addText(imageSection, "p", "No se adjunta la fotografía. Para incluirla, marca el consentimiento específico de revisión académica.");
+      }
+      report.append(imageSection);
+
+      const notesSection = document.createElement("section");
+      notesSection.className = "print-report-section";
+      addText(notesSection, "h2", "Observaciones del profesional");
+      const notesSpace = document.createElement("div");
+      notesSpace.className = "print-notes-space";
+      notesSection.append(notesSpace);
+      report.append(notesSection);
+
+      addText(report, "p", "Este resumen contiene respuestas autodeclaradas y resultados de reglas demostrativas. Requiere interpretación independiente por un profesional de salud.", "print-report-footer");
+    }
+
+    async function downloadTrainingPackage() {
+      if (!trainingDataConsent.checked || !visionImage.files.length || !Object.keys(respuestasReporte).length) return;
+
+      downloadTrainingPackageButton.disabled = true;
+      trainingDataPanel.setAttribute("aria-busy", "true");
+      trainingExportStatus.textContent = "Preparando el paquete local…";
+      try {
+        const imageFile = visionImage.files[0];
+        const extensionByType = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"};
+        const extension = extensionByType[imageFile.type];
+        if (!extension) throw new Error("El formato de imagen no es compatible con el paquete.");
+
+        const idRegistro = window.crypto?.randomUUID?.() || `demo-${Date.now()}`;
+        const respuestas = questions.map(question => {
+          const selection = [...form.querySelectorAll('input[type="radio"]:checked')]
+            .find(radio => radio.name === question.key);
+          return {
+            sintoma: question.key,
+            pregunta: question.label.replace(/[¿?]/g, ""),
+            respuesta: selection ? selection.value === "si" : null,
+            origen: selection
+              ? (selection.dataset.source === "descripcion" ? "texto_confirmado_por_usuario" : "respuesta_manual")
+              : "sin_responder",
+          };
+        });
+        const registro = {
+          esquema: "paquete_revision_academica_v1",
+          id_registro: idRegistro,
+          creado_utc: new Date().toISOString(),
+          fuente_datos: "imagen_consentida",
+          estado_revision: "pendiente_revision_profesional",
+          consentimiento: {
+            uso_revision_academica_y_posible_entrenamiento: true,
+            confirmado_utc: new Date().toISOString(),
+          },
+          archivo_imagen: {
+            ruta_en_paquete: `imagen.${extension}`,
+            tipo_mime: imageFile.type,
+            bytes: imageFile.size,
+            nombre_original_incluido: false,
+            metadatos_exif_removidos: false,
+          },
+          respuestas,
+          metricas_tecnicas_heuristicas: calidadImagenReporte || null,
+          revision_profesional: {
+            codigo_revisor: null,
+            rol_revisor: null,
+            fecha_revision_utc: null,
+            etiqueta_calidad_profesional: null,
+            rasgos_visibles: [],
+            aprobado_para_entrenamiento: false,
+            observaciones: "",
+          },
+          advertencia: "La salida del motor de reglas y las métricas heurísticas no son etiquetas profesionales ni diagnósticos. Completar la revisión antes de cualquier uso en entrenamiento.",
+        };
+
+        const packageZip = new JSZip();
+        packageZip.file("registro_revision.json", JSON.stringify(registro, null, 2));
+        packageZip.file(`imagen.${extension}`, imageFile);
+        const archive = await packageZip.generateAsync({
+          type: "blob",
+          compression: "DEFLATE",
+          compressionOptions: {level: 6},
+        });
+        const downloadUrl = URL.createObjectURL(archive);
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = `revision_academica_${idRegistro.slice(0, 8)}.zip`;
+        link.click();
+        URL.revokeObjectURL(downloadUrl);
+        trainingExportStatus.textContent = "Paquete descargado en este dispositivo. Revísalo y guárdalo en un lugar autorizado; no se envió al servidor.";
+      } catch (error) {
+        trainingExportStatus.textContent = error.message || "No se pudo crear el paquete de revisión.";
+      } finally {
+        trainingDataPanel.removeAttribute("aria-busy");
+        updateTrainingPackageButton();
+      }
+    }
+
+    downloadTrainingPackageButton.addEventListener("click", downloadTrainingPackage);
+
+    document.getElementById("print-report-button").addEventListener("click", () => {
+      renderClinicalReport();
+      window.print();
+    });
+
+    form.addEventListener("change", event => {
+      if (event.target.matches('input[type="radio"]') && event.target.dataset.source !== "descripcion") {
+        clearTextConfirmation(event.target.closest(".question-row"));
+      }
+      formError.hidden = true;
+      updateProgress();
+    });
+
+    form.addEventListener("reset", () => {
+      window.setTimeout(() => {
+        formError.hidden = true;
+        form.querySelectorAll(".question-row").forEach(row => {
+          clearTextConfirmation(row);
+          row.hidden = false;
+        });
+        symptomProposals.querySelectorAll(".proposal-select").forEach(select => { select.value = ""; });
+        symptomProposals.querySelectorAll(".symptom-proposal--confirmed").forEach(proposal => proposal.classList.remove("symptom-proposal--confirmed"));
+        symptomProposals.hidden = true;
+        document.getElementById("suggest-symptoms-button").setAttribute("aria-expanded", "false");
+        document.getElementById("question-navigation-status").textContent = "";
+        updateProgress();
+      }, 0);
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const answers = Object.fromEntries(new FormData(form).entries());
+      if (!Object.keys(answers).length) {
+        formError.textContent = "Marca al menos una respuesta para consultar las reglas.";
+        formError.hidden = false;
+        return;
+      }
+
+      Object.entries(answers).forEach(([key, value]) => {
+        answers[key] = value === "si";
+      });
+      submitButton.disabled = true;
+      form.setAttribute("aria-busy", "true");
+      document.getElementById("submit-spinner").hidden = false;
+      document.getElementById("submit-label").textContent = "Consultando…";
+      formError.hidden = true;
+
+      try {
+        const response = await fetch("/api/evaluate", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({answers})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No fue posible consultar el motor lógico.");
+        respuestasReporte = answers;
+        resultadoReporte = data;
+        showResults(data);
+      } catch (error) {
+        formError.textContent = error.message || "No fue posible completar la consulta.";
+        formError.hidden = false;
+      } finally {
+        form.removeAttribute("aria-busy");
+        submitButton.disabled = false;
+        document.getElementById("submit-spinner").hidden = true;
+        document.getElementById("submit-label").textContent = "Ver coincidencias";
+      }
+    });
+
+    document.getElementById("restart-button").addEventListener("click", () => {
+      document.getElementById("results").hidden = true;
+      document.getElementById("quiz").hidden = false;
+      trainingDataPanel.hidden = true;
+      trainingDataConsent.checked = false;
+      trainingExportStatus.textContent = "El archivo se generará en este navegador; no se guardará en el servidor.";
+      form.reset();
+      output.replaceChildren();
+      respuestasReporte = {};
+      resultadoReporte = null;
+      calidadImagenReporte = null;
+      errorImagenReporte = null;
+      document.getElementById("report-reference").value = "";
+      visionImage.value = "";
+      visionConsent.checked = false;
+      visionResult.hidden = true;
+      document.getElementById("vision-preview").removeAttribute("src");
+      document.getElementById("vision-preview").hidden = true;
+      document.getElementById("vision-preview-placeholder").hidden = false;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      updateVisionButton();
+      document.getElementById("survey-title").focus();
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>

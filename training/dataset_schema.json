@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registro de revisión técnica de imagen",
+  "description": "Esquema demostrativo. Las filas sintéticas no son validaciones profesionales.",
+  "type": "object",
+  "required": [
+    "id_muestra",
+    "id_grupo",
+    "fuente_datos",
+    "estado_validacion",
+    "codigo_revisor",
+    "rol_revisor",
+    "consentimiento",
+    "ancho_px",
+    "alto_px",
+    "nitidez_laplaciana",
+    "contraste",
+    "brillo_medio",
+    "etiqueta_calidad",
+    "particion"
+  ],
+  "properties": {
+    "id_muestra": {"type": "string", "pattern": "^(SIM|IMG)-[0-9]{6}$"},
+    "id_grupo": {"type": "string", "pattern": "^(SIM|IMG)-GRUPO-[0-9]{4}$"},
+    "fuente_datos": {"enum": ["sintetica", "imagen_consentida"]},
+    "estado_validacion": {"enum": ["simulada", "revisada_profesional"]},
+    "codigo_revisor": {"type": "string", "minLength": 1},
+    "rol_revisor": {"enum": ["simulado", "profesional_salud"]},
+    "consentimiento": {"enum": ["no_aplica_sintetico", "otorgado"]},
+    "ancho_px": {"type": "integer", "minimum": 1},
+    "alto_px": {"type": "integer", "minimum": 1},
+    "nitidez_laplaciana": {"type": "number", "minimum": 0},
+    "contraste": {"type": "number", "minimum": 0, "maximum": 128},
+    "brillo_medio": {"type": "number", "minimum": 0, "maximum": 255},
+    "etiqueta_calidad": {"enum": ["apta", "repetir"]},
+    "particion": {"enum": ["entrenamiento", "prueba"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"fuente_datos": {"const": "sintetica"}}},
+      "then": {
+        "properties": {
+          "estado_validacion": {"const": "simulada"},
+          "rol_revisor": {"const": "simulado"},
+          "consentimiento": {"const": "no_aplica_sintetico"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"fuente_datos": {"const": "imagen_consentida"}}},
+      "then": {
+        "properties": {
+          "estado_validacion": {"const": "revisada_profesional"},
+          "rol_revisor": {"const": "profesional_salud"},
+          "consentimiento": {"const": "otorgado"}
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}
